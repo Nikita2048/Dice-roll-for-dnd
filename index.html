@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>D&D Dice</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --panel-color: #2d2d2d;
+            --accent-color: #e67e22;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: white;
+            font-family: sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            flex-direction: row;
+        }
+
+        /* Адаптивность для телефонов */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { 
+                width: 90% !important;
+                height: 40vh !important; 
+                margin: 10px auto; 
+                border-radius: 12px;
+                padding: 10px;
+                overflow-y: auto;
+                box-sizing: border-box;
+            }
+            .table { height: 60vh !important; }
+        }
+
+        /* САЙДБАР */
+        .sidebar {
+            width: 310px;
+            background-color: var(--panel-color);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        h3 { margin: 5px 0; font-size: 13px; color: #888; text-transform: uppercase; border-bottom: 1px solid #444; }
+
+        .dice-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #383838;
+            padding: 5px 10px;
+            border-radius: 6px;
+        }
+
+        .dice-row label { width: 35px; font-weight: bold; }
+
+        input[type="number"] {
+            flex-grow: 1;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        input[type="color"] { border: none; background: none; width: 30px; height: 30px; cursor: pointer; }
+
+        /* КНОПКИ d20 */
+        .adv-group {
+            display: flex;
+            gap: 5px;
+            background: #383838;
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+        .adv-btn {
+            flex: 1;
+            padding: 12px 2px;
+            font-size: 10px;
+            border: none;
+            background: #252525;
+            color: #777;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .adv-btn.active {
+            background-color: var(--accent-color) !important;
+            color: white !important;
+        }
+
+        .action-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        #roll-btn { background: var(--accent-color); color: white; }
+        #map-btn { background: #444; color: #ccc; }
+        #map-btn.active { background: #27ae60; color: white; }
+
+        /* ИГРОВОЕ ПОЛЕ */
+        .table {
+            flex-grow: 1;
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-content: flex-start;
+            overflow-y: auto;
+            background-color: #222;
+            background-image: radial-gradient(#333 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .table.with-map {
+            background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('assets/M.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* КУБИКИ */
+        .die {
+            width: 60px; height: 60px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: white; font-size: 20px;
+            filter: drop-shadow(2px 4px 5px rgba(0,0,0,0.6));
+            animation: spawn 0.3s ease-out;
+        }
+
+        @keyframes spawn { from { transform: scale(0); } to { transform: scale(1); } }
+
+        .die.discarded {
+            opacity: 0.3;
+            filter: grayscale(1);
+            transform: scale(0.8);
+            text-decoration: line-through;
+        }
+
+        .f-d4 { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); align-items: flex-end; padding-bottom: 6px; }
+        .f-d6 { border-radius: 6px; }
+        .f-d8 { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+        .f-d10 { clip-path: polygon(50% 0%, 90% 45%, 50% 100%, 10% 45%); }
+        .f-d12 { clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%); }
+        .f-d20 { clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); }
+
+        #total-sum {
+            position: fixed; bottom: 20px; right: 20px;
+            background: rgba(0,0,0,0.85); padding: 10px 20px;
+            border-radius: 30px; font-size: 24px;
+            border: 2px solid var(--accent-color);
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h3>Кубики</h3>
+    <div class="dice-row"><label>d4</label><input type="number" id="val-4" value="0"><input type="color" id="col-4" value="#c0392b"></div>
+    <div class="dice-row"><label>d6</label><input type="number" id="val-6" value="0"><input type="color" id="col-6" value="#2980b9"></div>
+    <div class="dice-row"><label>d8</label><input type="number" id="val-8" value="0"><input type="color" id="col-8" value="#27ae60"></div>
+    <div class="dice-row"><label>d10</label><input type="number" id="val-10" value="0"><input type="color" id="col-10" value="#f1c40f"></div>
+    <div class="dice-row"><label>d12</label><input type="number" id="val-12" value="0"><input type="color" id="col-12" value="#8e44ad"></div>
+    <div class="dice-row"><label>d20</label><input type="number" id="val-20" value="1"><input type="color" id="col-20" value="#2c3e50"></div>
+
+    <h3>Модификатор</h3>
+    <input type="number" id="global-mod" value="0">
+
+    <h3>Бросок d20</h3>
+    <div class="adv-group">
+        <button class="adv-btn active" id="btn-none" onclick="setAdv('none')">Обычный</button>
+        <button class="adv-btn" id="btn-adv" onclick="setAdv('adv')">Преимущество</button>
+        <button class="adv-btn" id="btn-dis" onclick="setAdv('dis')">Помеха</button>
+    </div>
+
+    <button id="map-btn" class="action-btn" onclick="toggleMap()">Карта: Выкл</button>
+    <button id="roll-btn" class="action-btn" onclick="rollAll()">БРОСИТЬ ВСЕ</button>
+</div>
+
+<div class="table" id="table"></div>
+<div id="total-sum">В общем: 0</div>
+
+<script>
+    let currentAdv = 'none';
+
+    function setAdv(type) {
+        currentAdv = type;
+        document.querySelectorAll('.adv-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`btn-${type}`).classList.add('active');
+    }
+
+    function toggleMap() {
+        const table = document.getElementById('table');
+        const btn = document.getElementById('map-btn');
+        const isMap = table.classList.toggle('with-map');
+        btn.innerText = `Карта: ${isMap ? 'Вкл' : 'Выкл'}`;
+        btn.classList.toggle('active', isMap);
+    }
+
+    function spawnDie(side, val, color, disc = false) {
+        const die = document.createElement('div');
+        die.className = `die f-d${side} ${disc ? 'discarded' : ''}`;
+        die.style.backgroundColor = color;
+        die.innerText = val;
+        document.getElementById('table').appendChild(die);
+    }
+
+    function rollAll() {
+        const table = document.getElementById('table');
+        table.innerHTML = '';
+        let total = 0;
+        const mod = parseInt(document.getElementById('global-mod').value) || 0;
+        const sides = [4, 6, 8, 10, 12, 20];
+
+        sides.forEach(side => {
+            const count = parseInt(document.getElementById(`val-${side}`).value) || 0;
+            const color = document.getElementById(`col-${side}`).value;
+            for(let i=0; i < count; i++) {
+                if(side === 20 && currentAdv !== 'none') {
+                    const r1 = Math.floor(Math.random()*20)+1;
+                    const r2 = Math.floor(Math.random()*20)+1;
+                    let keep = (currentAdv === 'adv') ? Math.max(r1, r2) : Math.min(r1, r2);
+                    let disc = (currentAdv === 'adv') ? Math.min(r1, r2) : Math.max(r1, r2);
+                    total += keep;
+                    spawnDie(20, keep, color);
+                    spawnDie(20, disc, color, true);
+                } else {
+                    const res = Math.floor(Math.random()*side)+1;
+                    total += res;
+                    spawnDie(side, res, color);
+                }
+            }
+        });
+        document.getElementById('total-sum').innerText = `В общем: ${total + mod}`;
+    }
+
+    window.onkeydown = (e) => { if(e.key === 'Enter') rollAll(); };
+</script>
+</body>
+</html>
